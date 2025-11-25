@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>うぱ☆うぇる ルーティン＆カード（ダーク）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 1rem;
+      background: #050509;
+      color: #f5f5f5;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.1rem; margin-top: 1.2rem; margin-bottom: 0.4rem; }
+    h3 { font-size: 1rem; margin-top: 0.8rem; margin-bottom: 0.3rem; }
+
+    .card {
+      background: #14141a;
+      border-radius: 12px;
+      padding: 0.8rem;
+      margin-top: 0.8rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+      border: 1px solid #2a2a33;
+    }
+    .small { font-size: 0.75rem; color: #b0b0c0; }
+
+    /* 属性だけ特大表示 */
+    .attr-card {
+      text-align: center;
+    }
+    .attr-main {
+      font-size: 3rem;   /* 好きに 4rem,5rem に上げてもOK */
+      font-weight: 700;
+      margin: 0.3rem 0;
+    }
+
+    .routine-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.15rem;
+      font-size: 0.9rem;
+    }
+    .routine-item input[type="checkbox"] {
+      margin-right: 0.4rem;
+      accent-color: #4c6fff;
+    }
+
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #3a3a45;
+      padding: 0.4rem;
+      font-size: 0.85rem;
+      resize: vertical;
+      margin-top: 0.2rem;
+      margin-bottom: 0.3rem;
+      background: #1c1c24;
+      color: #f5f5f5;
+    }
+
+    select, input[type="text"] {
+      border-radius: 999px;
+      border: 1px solid #3a3a45;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.85rem;
+      box-sizing: border-box;
+      background: #1c1c24;
+      color: #f5f5f5;
+    }
+    select { max-width: 60%; }
+    input[type="text"] { max-width: 60%; }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.4rem 0.8rem;
+      margin: 0.2rem 0.2rem 0.2rem 0;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #4c6fff;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    button.secondary {
+      background: #30304a;
+      color: #f5f5ff;
+      box-shadow: none;
+    }
+    button.inline-btn {
+      padding: 0.15rem 0.5rem;
+      font-size: 0.7rem;
+      margin-left: 0.2rem;
+      margin-right: 0;
+      box-shadow: none;
+    }
+    button.danger {
+      background: #ff5b5b;
+      color: #fff;
+      box-shadow: none;
+    }
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+    }
+
+    ul {
+      list-style: none;
+      padding-left: 0;
+      margin: 0.2rem 0 0.2rem;
+      font-size: 0.9rem;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    li.log-item {
+      padding: 0.25rem 0;
+      border-bottom: 1px dashed #333848;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.3rem;
+      align-items: flex-start;
+    }
+    .log-text { flex: 1; word-break: break-all; }
+    .log-actions { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <h1>うぱ☆うぇる ルーティン＆カード（ダーク）</h1>
+  <p class="small">
+    ・ルーティンは「朝／夜／本土／週末／月末」＋自分で追加したセットを切り替え。<br>
+    ・カード＆ルーティンの項目はテキストで増減できる。<br>
+    ・ログにはメモも付けられて、localStorage に保存される。
+  </p>
+
+  <!-- 属性 -->
+  <div class="card attr-card">
+    <p class="attr-main">属性：null</p>
+  </div>
+
+  <!-- ルーティン -->
+  <div class="card">
+    <h2>ルーティン</h2>
+
+    <div style="margin-bottom:0.4rem;">
+      <span class="small">ルーティンセット：</span>
+      <select id="routineGroupSelect"></select>
+      <button type="button" class="danger inline-btn" id="deleteRoutineGroupBtn">このセットを削除</button>
+    </div>
+
+    <div style="margin-bottom:0.4rem;">
+      <input type="text" id="newRoutineGroupName" placeholder="新しいルーティンセット名（例：仕事前ルーティン）">
+      <button type="button" id="addRoutineGroupBtn">セットを追加</button>
+    </div>
+
+    <p class="small">
+      下のテキストは、選択中のルーティンセットの中身。<br>
+      1行1ルーティンとして編集 → 「ルーティン項目を保存」で保存＆チェックリスト更新。
+    </p>
+
+    <textarea id="routineItemsEditor" rows="5"></textarea>
+    <button type="button" class="secondary" id="saveRoutineItemsBtn">ルーティン項目を保存</button>
+
+    <h3>チェックリスト</h3>
+    <div id="routineChecklist"></div>
+    <button type="button" id="logRoutineBtn">チェック済みをログに記録</button>
+  </div>
+
+  <!-- カード -->
+  <div class="card">
+    <h2>カード</h2>
+    <p class="small">
+      下のテキストエリアに 1行1カード名を書いて、「カード一覧を保存」でボタンに反映。<br>
+      ボタンを押すとカードログに記録される。
+    </p>
+    <textarea id="cardListEditor" rows="4"></textarea>
+    <button type="button" class="secondary" id="saveCardsBtn">カード一覧を保存</button>
+
+    <h3>カードボタン</h3>
+    <div id="cardButtons"></div>
+  </div>
+
+  <!-- ログ -->
+  <div class="card">
+    <h2>ログ</h2>
+
+    <h3>ルーティン実行ログ</h3>
+    <ul id="routineLogList"></ul>
+    <button type="button" class="secondary inline-btn" id="clearRoutineLogsBtn">ルーティンログを全部消す</button>
+
+    <h3 style="margin-top:1rem;">カード選択ログ</h3>
+    <ul id="cardLogList"></ul>
+    <button type="button" class="secondary inline-btn" id="clearCardLogsBtn">カードログを全部消す</button>
+  </div>
+
+  <script>
+    // ===== localStorageキー =====
+    var STORAGE_KEYS = {
+      routineGroups: 'uw_routineGroups_v1',
+      routineLogs: 'uw_routineLogs_v1',
+      cards: 'uw_cards_v1',
+      cardLogs: 'uw_cardLogs_v1'
+    };
+
+    // ===== デフォルトデータ =====
+    var DEFAULT_ROUTINE_GROUPS = [
+      {
+        id: 'morning',
+        name: '朝のルーティン',
+        items: ['起床セーブ','朝の燃料投下','身支度','天気チェック','今日の予定確認']
+      },
+      {
+        id: 'night',
+        name: '夜のルーティン',
+        items: ['入浴','夜の燃料投下','今日のふりかえり','就寝準備','就寝セーブ']
+      },
+      {
+        id: 'mainland',
+        name: '本土ルーティン',
+        items: ['フェリー時刻確認','移動準備','必要な書類の確認']
+      },
+      {
+        id: 'weekend',
+        name: '週末ルーティン',
+        items: ['買い出し','部屋のリセット','うぱ☆記録の整理']
+      },
+      {
+        id: 'monthend',
+        name: '月末ルーティン',
+        items: ['お金の確認','来月のざっくり計画','ログのふりかえり']
+      }
+    ];
+
+    var DEFAULT_CARDS = [
+      'セーブ','燃料投下','ピットイン','保護モード','排水',
+      'あたため','定型','在るだけ','標本化',
+      '設定更新','資料庫','スケールずらし','パビリオン展開','司令室'
+    ];
+
+    // ===== 状態 =====
+    var routineGroups = [];
+    var activeRoutineGroupId = null;
+    // routineLogs: {timeISO, groupId, itemText, note, customTime?}
+    var routineLogs = [];
+    // cards: [string]
+    var cards = [];
+    // cardLogs: {timeISO, cardName, note, customTime?}
+    var cardLogs = [];
+
+    // ===== DOM取得 =====
+    var routineGroupSelect = document.getElementById('routineGroupSelect');
+    var newRoutineGroupName = document.getElementById('newRoutineGroupName');
+    var addRoutineGroupBtn = document.getElementById('addRoutineGroupBtn');
+    var deleteRoutineGroupBtn = document.getElementById('deleteRoutineGroupBtn');
+    var routineItemsEditor = document.getElementById('routineItemsEditor');
+    var saveRoutineItemsBtn = document.getElementById('saveRoutineItemsBtn');
+    var routineChecklistDiv = document.getElementById('routineChecklist');
+    var logRoutineBtn = document.getElementById('logRoutineBtn');
+
+    var cardListEditor = document.getElementById('cardListEditor');
+    var saveCardsBtn = document.getElementById('saveCardsBtn');
+    var cardButtonsDiv = document.getElementById('cardButtons');
+
+    var routineLogList = document.getElementById('routineLogList');
+    var clearRoutineLogsBtn = document.getElementById('clearRoutineLogsBtn');
+    var cardLogList = document.getElementById('cardLogList');
+    var clearCardLogsBtn = document.getElementById('clearCardLogsBtn');
+
+    // ===== ユーティリティ =====
+    function safeGetItem(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetItem(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {
+        // 失敗してもアプリ自体は動くようにする
+      }
+    }
+
+    function formatDateTimeFromISO(iso) {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      var y = d.getFullYear();
+      var m = ('0' + (d.getMonth() + 1)).slice(-2);
+      var day = ('0' + d.getDate()).slice(-2);
+      var h = ('0' + d.getHours()).slice(-2);
+      var min = ('0' + d.getMinutes()).slice(-2);
+      return y + '/' + m + '/' + day + ' ' + h + ':' + min;
+    }
+
+    function getRoutineGroupById(id) {
+      for (var i = 0; i < routineGroups.length; i++) {
+        if (routineGroups[i].id === id) return routineGroups[i];
+      }
+      return null;
+    }
+
+    function getRoutineGroupNameById(id) {
+      var g = getRoutineGroupById(id);
+      return g ? g.name : '(削除済みのセット)';
+    }
+
+    // 表示用の日時（カスタムがあればそれを優先）
+    function getDisplayTime(entry) {
+      if (entry.customTime && entry.customTime.trim()) {
+        return entry.customTime.trim();
+      }
+      return formatDateTimeFromISO(entry.timeISO);
+    }
+
+    // ===== localStorage 読み書き =====
+    function loadState() {
+      var gStr = safeGetItem(STORAGE_KEYS.routineGroups);
+      if (gStr) {
+        try {
+          routineGroups = JSON.parse(gStr);
+        } catch (e) {
+          routineGroups = null;
+        }
+      } else {
+        routineGroups = null;
+      }
+      if (!routineGroups || !routineGroups.length) {
+        routineGroups = JSON.parse(JSON.stringify(DEFAULT_ROUTINE_GROUPS));
+      }
+
+      activeRoutineGroupId = routineGroups[0].id;
+
+      var rlStr = safeGetItem(STORAGE_KEYS.routineLogs);
+      if (rlStr) {
+        try {
+          routineLogs = JSON.parse(rlStr);
+        } catch (e2) {
+          routineLogs = [];
+        }
+      } else {
+        routineLogs = [];
+      }
+
+      var cStr = safeGetItem(STORAGE_KEYS.cards);
+      if (cStr) {
+        try {
+          cards = JSON.parse(cStr);
+        } catch (e3) {
+          cards = null;
+        }
+      } else {
+        cards = null;
+      }
+      if (!cards || !cards.length) {
+        cards = DEFAULT_CARDS.slice(0);
+      }
+
+      var clStr = safeGetItem(STORAGE_KEYS.cardLogs);
+      if (clStr) {
+        try {
+          cardLogs = JSON.parse(clStr);
+        } catch (e4) {
+          cardLogs = [];
+        }
+      } else {
+        cardLogs = [];
+      }
+    }
+
+    function saveRoutineGroups() {
+      safeSetItem(STORAGE_KEYS.routineGroups, JSON.stringify(routineGroups));
+    }
+
+    function saveRoutineLogs() {
+      safeSetItem(STORAGE_KEYS.routineLogs, JSON.stringify(routineLogs));
+    }
+
+    function saveCards() {
+      safeSetItem(STORAGE_KEYS.cards, JSON.stringify(cards));
+    }
+
+    function saveCardLogs() {
+      safeSetItem(STORAGE_KEYS.cardLogs, JSON.stringify(cardLogs));
+    }
+
+    // ===== ルーティン関連 =====
+    function renderRoutineGroupSelect() {
+      routineGroupSelect.innerHTML = '';
+      for (var i = 0; i < routineGroups.length; i++) {
+        var g = routineGroups[i];
+        var opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = g.name;
+        routineGroupSelect.appendChild(opt);
+      }
+      if (!routineGroups.length) {
+        activeRoutineGroupId = null;
+        routineItemsEditor.value = '';
+        routineChecklistDiv.innerHTML = '<p class="small">ルーティンセットがありません。</p>';
+        return;
+      }
+      if (!activeRoutineGroupId) {
+        activeRoutineGroupId = routineGroups[0].id;
+      }
+      routineGroupSelect.value = activeRoutineGroupId;
+      renderRoutineItemsEditor();
+      renderRoutineChecklist();
+    }
+
+    function onRoutineGroupChange() {
+      activeRoutineGroupId = routineGroupSelect.value;
+      renderRoutineItemsEditor();
+      renderRoutineChecklist();
+    }
+
+    function addRoutineGroup() {
+      var name = (newRoutineGroupName.value || '').trim();
+      if (!name) return;
+
+      var baseId = 'g_' + Date.now();
+      var id = baseId;
+      if (getRoutineGroupById(id)) {
+        var suffix = 1;
+        while (getRoutineGroupById(baseId + '_' + suffix)) {
+          suffix++;
+        }
+        id = baseId + '_' + suffix;
+      }
+
+      var g = { id: id, name: name, items: [] };
+      routineGroups.push(g);
+      activeRoutineGroupId = id;
+      newRoutineGroupName.value = '';
+
+      saveRoutineGroups();
+      renderRoutineGroupSelect();
+    }
+
+    function deleteRoutineGroup() {
+      if (!activeRoutineGroupId) return;
+      var g = getRoutineGroupById(activeRoutineGroupId);
+      var name = g ? g.name : '(このセット)';
+      if (!window.confirm('「' + name + '」セットと、そのルーティンログを削除します。よい？')) return;
+
+      var targetId = activeRoutineGroupId;
+
+      var newGroups = [];
+      for (var i = 0; i < routineGroups.length; i++) {
+        if (routineGroups[i].id !== targetId) {
+          newGroups.push(routineGroups[i]);
+        }
+      }
+      routineGroups = newGroups;
+
+      var newLogs = [];
+      for (var j = 0; j < routineLogs.length; j++) {
+        if (routineLogs[j].groupId !== targetId) {
+          newLogs.push(routineLogs[j]);
+        }
+      }
+      routineLogs = newLogs;
+
+      if (routineGroups.length) {
+        activeRoutineGroupId = routineGroups[0].id;
+      } else {
+        activeRoutineGroupId = null;
+      }
+
+      saveRoutineGroups();
+      saveRoutineLogs();
+      renderRoutineGroupSelect();
+      renderRoutineLogs();
+    }
+
+    function renderRoutineItemsEditor() {
+      var g = getRoutineGroupById(activeRoutineGroupId);
+      if (!g) {
+        routineItemsEditor.value = '';
+        return;
+      }
+      var items = g.items || [];
+      routineItemsEditor.value = items.join('\n');
+    }
+
+    function renderRoutineChecklist() {
+      routineChecklistDiv.innerHTML = '';
+      var g = getRoutineGroupById(activeRoutineGroupId);
+      if (!g || !g.items || !g.items.length) {
+        var p = document.createElement('p');
+        p.className = 'small';
+        p.textContent = 'このルーティンセットにはまだ項目がありません。上で追加して保存してね。';
+        routineChecklistDiv.appendChild(p);
+        return;
+      }
+      for (var i = 0; i < g.items.length; i++) {
+        var name = g.items[i];
+        var row = document.createElement('div');
+        row.className = 'routine-item';
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = name;
+        cb.id = 'rt-' + activeRoutineGroupId + '-' + i;
+
+        var label = document.createElement('label');
+        label.setAttribute('for', cb.id);
+        label.textContent = name;
+
+        row.appendChild(cb);
+        row.appendChild(label);
+        routineChecklistDiv.appendChild(row);
+      }
+    }
+
+    function saveRoutineItemsFromEditor() {
+      var g = getRoutineGroupById(activeRoutineGroupId);
+      if (!g) return;
+      var text = routineItemsEditor.value || '';
+      var lines = text.split('\n');
+      var items = [];
+      for (var i = 0; i < lines.length; i++) {
+        var t = lines[i].trim();
+        if (t.length > 0) items.push(t);
+      }
+      g.items = items;
+      saveRoutineGroups();
+      renderRoutineChecklist();
+    }
+
+    function logCheckedRoutines() {
+      var g = getRoutineGroupById(activeRoutineGroupId);
+      if (!g) return;
+      var checks = routineChecklistDiv.querySelectorAll('input[type="checkbox"]:checked');
+      if (!checks.length) return;
+      var nowISO = new Date().toISOString();
+      for (var i = 0; i < checks.length; i++) {
+        var cb = checks[i];
+        routineLogs.push({
+          timeISO: nowISO,
+          groupId: g.id,
+          itemText: cb.value,
+          note: ''
+          // customTime はあとから追加される可能性あり
+        });
+        cb.checked = false;
+      }
+      saveRoutineLogs();
+      renderRoutineLogs();
+    }
+
+    function renderRoutineLogs() {
+      routineLogList.innerHTML = '';
+      if (!routineLogs.length) {
+        var li0 = document.createElement('li');
+        li0.className = 'small';
+        li0.textContent = 'まだルーティン実行ログはありません。';
+        routineLogList.appendChild(li0);
+        return;
+      }
+      for (var i = routineLogs.length - 1; i >= 0; i--) {
+        var e = routineLogs[i];
+        var li = document.createElement('li');
+        li.className = 'log-item';
+
+        var textSpan = document.createElement('span');
+        textSpan.className = 'log-text';
+        var base = getDisplayTime(e) +
+          ' － [' + getRoutineGroupNameById(e.groupId) + '] ' +
+          e.itemText;
+        var memoPart = (e.note && e.note.trim()) ? ' ｜ ' + e.note.trim() : '';
+        textSpan.textContent = base + memoPart;
+
+        var actions = document.createElement('span');
+        actions.className = 'log-actions';
+
+        var timeBtn = document.createElement('button');
+        timeBtn.type = 'button';
+        timeBtn.textContent = '日時';
+        timeBtn.className = 'secondary inline-btn';
+        timeBtn.setAttribute('data-index', String(i));
+        timeBtn.onclick = function () {
+          var idx = parseInt(this.getAttribute('data-index'), 10);
+          editRoutineLogTime(idx);
+        };
+
+        var memoBtn = document.createElement('button');
+        memoBtn.type = 'button';
+        memoBtn.textContent = 'メモ';
+        memoBtn.className = 'secondary inline-btn';
+        memoBtn.setAttribute('data-index', String(i));
+        memoBtn.onclick = function () {
+          var idx = parseInt(this.getAttribute('data-index'), 10);
+          editRoutineLogNote(idx);
+        };
+
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '削除';
+        delBtn.className = 'secondary inline-btn';
+        delBtn.setAttribute('data-index', String(i));
+        delBtn.onclick = function () {
+          var idx2 = parseInt(this.getAttribute('data-index'), 10);
+          deleteRoutineLog(idx2);
+        };
+
+        actions.appendChild(timeBtn);
+        actions.appendChild(memoBtn);
+        actions.appendChild(delBtn);
+        li.appendChild(textSpan);
+        li.appendChild(actions);
+        routineLogList.appendChild(li);
+      }
+    }
+
+    function editRoutineLogTime(index) {
+      var e = routineLogs[index];
+      if (!e) return;
+      var current = getDisplayTime(e);
+      var v = window.prompt('このルーティンログの日時', current);
+      if (v === null) return;
+      var trimmed = v.trim();
+      if (!trimmed) {
+        delete e.customTime; // 空ならカスタム日時解除
+      } else {
+        e.customTime = trimmed;
+      }
+      saveRoutineLogs();
+      renderRoutineLogs();
+    }
+
+    function editRoutineLogNote(index) {
+      var e = routineLogs[index];
+      if (!e) return;
+      var current = e.note || '';
+      var memo = window.prompt('このルーティンログに一言メモ', current);
+      if (memo === null) return;
+      e.note = memo.trim();
+      saveRoutineLogs();
+      renderRoutineLogs();
+    }
+
+    function deleteRoutineLog(index) {
+      if (!routineLogs[index]) return;
+      routineLogs.splice(index, 1);
+      saveRoutineLogs();
+      renderRoutineLogs();
+    }
+
+    function clearRoutineLogs() {
+      if (!window.confirm('ルーティン実行ログを全部消します。よい？')) return;
+      routineLogs = [];
+      saveRoutineLogs();
+      renderRoutineLogs();
+    }
+
+    // ===== カード関連 =====
+    function renderCardEditor() {
+      cardListEditor.value = cards.join('\n');
+    }
+
+    function renderCardButtons() {
+      cardButtonsDiv.innerHTML = '';
+      if (!cards.length) {
+        var p = document.createElement('p');
+        p.className = 'small';
+        p.textContent = 'カードがありません。上の一覧を編集して保存してね。';
+        cardButtonsDiv.appendChild(p);
+        return;
+      }
+      for (var i = 0; i < cards.length; i++) {
+        var name = cards[i];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = name;
+        btn.setAttribute('data-index', String(i));
+        btn.onclick = function () {
+          var idx = parseInt(this.getAttribute('data-index'), 10);
+          pressCard(idx);
+        };
+        cardButtonsDiv.appendChild(btn);
+      }
+    }
+
+    function saveCardsFromEditor() {
+      var text = cardListEditor.value || '';
+      var lines = text.split('\n');
+      var list = [];
+      for (var i = 0; i < lines.length; i++) {
+        var t = lines[i].trim();
+        if (t.length > 0) list.push(t);
+      }
+      cards = list;
+      saveCards();
+      renderCardButtons();
+    }
+
+    function pressCard(index) {
+      if (index < 0 || index >= cards.length) return;
+      var nowISO = new Date().toISOString();
+      cardLogs.push({
+        timeISO: nowISO,
+        cardName: cards[index],
+        note: ''
+        // customTime はあとから
+      });
+      saveCardLogs();
+      renderCardLogs();
+    }
+
+    function renderCardLogs() {
+      cardLogList.innerHTML = '';
+      if (!cardLogs.length) {
+        var li0 = document.createElement('li');
+        li0.className = 'small';
+        li0.textContent = 'まだカード選択ログはありません。';
+        cardLogList.appendChild(li0);
+        return;
+      }
+      for (var i = cardLogs.length - 1; i >= 0; i--) {
+        var e = cardLogs[i];
+        var li = document.createElement('li');
+        li.className = 'log-item';
+
+        var textSpan = document.createElement('span');
+        textSpan.className = 'log-text';
+        var base = getDisplayTime(e) + ' － ' + e.cardName;
+        var memoPart = (e.note && e.note.trim()) ? ' ｜ ' + e.note.trim() : '';
+        textSpan.textContent = base + memoPart;
+
+        var actions = document.createElement('span');
+        actions.className = 'log-actions';
+
+        var timeBtn = document.createElement('button');
+        timeBtn.type = 'button';
+        timeBtn.textContent = '日時';
+        timeBtn.className = 'secondary inline-btn';
+        timeBtn.setAttribute('data-index', String(i));
+        timeBtn.onclick = function () {
+          var idx = parseInt(this.getAttribute('data-index'), 10);
+          editCardLogTime(idx);
+        };
+
+        var memoBtn = document.createElement('button');
+        memoBtn.type = 'button';
+        memoBtn.textContent = 'メモ';
+        memoBtn.className = 'secondary inline-btn';
+        memoBtn.setAttribute('data-index', String(i));
+        memoBtn.onclick = function () {
+          var idx = parseInt(this.getAttribute('data-index'), 10);
+          editCardLogNote(idx);
+        };
+
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '削除';
+        delBtn.className = 'secondary inline-btn';
+        delBtn.setAttribute('data-index', String(i));
+        delBtn.onclick = function () {
+          var idx2 = parseInt(this.getAttribute('data-index'), 10);
+          deleteCardLog(idx2);
+        };
+
+        actions.appendChild(timeBtn);
+        actions.appendChild(memoBtn);
+        actions.appendChild(delBtn);
+        li.appendChild(textSpan);
+        li.appendChild(actions);
+        cardLogList.appendChild(li);
+      }
+    }
+
+    function editCardLogTime(index) {
+      var e = cardLogs[index];
+      if (!e) return;
+      var current = getDisplayTime(e);
+      var v = window.prompt('このカードログの日時', current);
+      if (v === null) return;
+      var trimmed = v.trim();
+      if (!trimmed) {
+        delete e.customTime;
+      } else {
+        e.customTime = trimmed;
+      }
+      saveCardLogs();
+      renderCardLogs();
+    }
+
+    function editCardLogNote(index) {
+      var e = cardLogs[index];
+      if (!e) return;
+      var current = e.note || '';
+      var memo = window.prompt('このカードログに一言メモ', current);
+      if (memo === null) return;
+      e.note = memo.trim();
+      saveCardLogs();
+      renderCardLogs();
+    }
+
+    function deleteCardLog(index) {
+      if (!cardLogs[index]) return;
+      cardLogs.splice(index, 1);
+      saveCardLogs();
+      renderCardLogs();
+    }
+
+    function clearCardLogs() {
+      if (!window.confirm('カード選択ログを全部消します。よい？')) return;
+      cardLogs = [];
+      saveCardLogs();
+      renderCardLogs();
+    }
+
+    // ===== 初期化 =====
+    function init() {
+      loadState();
+      renderRoutineGroupSelect();
+      renderRoutineLogs();
+      renderCardEditor();
+      renderCardButtons();
+      renderCardLogs();
+
+      routineGroupSelect.onchange = onRoutineGroupChange;
+      addRoutineGroupBtn.onclick = addRoutineGroup;
+      deleteRoutineGroupBtn.onclick = deleteRoutineGroup;
+      saveRoutineItemsBtn.onclick = saveRoutineItemsFromEditor;
+      logRoutineBtn.onclick = logCheckedRoutines;
+      clearRoutineLogsBtn.onclick = clearRoutineLogs;
+
+      saveCardsBtn.onclick = saveCardsFromEditor;
+      clearCardLogsBtn.onclick = clearCardLogs;
+    }
+
+    init();
+  </script>
+</body>
+</html>
